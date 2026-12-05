@@ -1,0 +1,18 @@
+{
+  "name": "financas-seguras",
+  "version": "3.0.0",
+  "description": "Organizador de finanças pessoais com SQLite e criptografia ponta a ponta no navegador",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test \"test/*.test.js\"",
+    "schema": "node scripts/dump-schema.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  }
+}

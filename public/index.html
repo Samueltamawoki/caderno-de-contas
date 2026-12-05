@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caderno de Contas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/style.css">
+  <meta property="og:image" content="https://bolt.new/static/og_default.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://bolt.new/static/og_default.png">
+</head>
+<body>
+
+<main id="auth" class="auth" hidden>
+  <section class="auth-card">
+    <div class="auth-brand"><span class="brand-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></span>Caderno de Contas</div>
+    <h1>Controle suas finanças com tranquilidade</h1>
+    <p class="lead">Tudo é cifrado no seu navegador, de ponta a ponta. O servidor nunca vê sua senha nem seus dados.</p>
+    <div class="tabs" role="tablist">
+      <button type="button" id="tab-login" class="tab on" role="tab" aria-selected="true">Entrar</button>
+      <button type="button" id="tab-register" class="tab" role="tab" aria-selected="false">Criar conta</button>
+    </div>
+    <form id="auth-form" autocomplete="on">
+      <label>Usuário <input id="a-user" name="username" autocomplete="username" required></label>
+      <label>Senha
+        <span class="pw-wrap">
+          <input id="a-pass" name="password" type="password" autocomplete="current-password" required>
+          <button type="button" class="pw-eye" data-for="a-pass" aria-label="Mostrar senha"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </span>
+      </label>
+      <p id="a-hint" class="hint" hidden>Mínimo de 10 caracteres. Se você esquecer a senha, os dados não podem ser recuperados.</p>
+      <p id="a-err" class="err" role="alert"></p>
+      <button class="primary" id="a-submit">Entrar</button>
+    </form>
+    <p class="auth-foot"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Criptografia de ponta a ponta — seus dados são só seus</p>
+  </section>
+</main>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand"><span class="brand-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></span><h1>Caderno de Contas</h1></div>
+    <div class="who">
+      <label class="nb-picker">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+        <select id="notebook-select"></select>
+      </label>
+      <button type="button" id="new-notebook" class="ghost chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Novo caderno</button>
+      <button type="button" id="toggle-share" class="ghost chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Compartilhar</button>
+      <button type="button" id="toggle-password" class="ghost chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Senha</button>
+      <span id="who" class="who-pill"></span>
+      <button id="logout" class="ghost chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>Sair</button>
+    </div>
+  </header>
+
+  <section id="share-panel" class="share-panel" hidden>
+    <div class="share-box">
+      <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Compartilhar caderno</h2>
+      <form id="share-form" class="share-form">
+        <label>Usuário para compartilhar <input id="share-user" name="username" maxlength="32" placeholder="ex: maria" required></label>
+        <button type="submit" class="primary">Adicionar membro</button>
+      </form>
+      <p id="share-err" class="err" role="alert"></p>
+      <ul id="member-list" class="member-list"></ul>
+    </div>
+  </section>
+
+  <section id="password-panel" class="share-panel" hidden>
+    <div class="share-box">
+      <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Trocar senha</h2>
+      <p class="hint">A chave mestra permanece a mesma e seus cadernos continuam acessíveis; apenas o bloqueio com a sua senha é atualizado no navegador.</p>
+      <form id="password-form" class="share-form">
+        <label>Senha atual <input id="pw-current" name="currentPassword" type="password" autocomplete="current-password" required></label>
+        <label>Nova senha (mín. 10) <input id="pw-next" name="newPassword" type="password" autocomplete="new-password" minlength="10" required></label>
+        <label>Confirmar nova senha <input id="pw-confirm" name="confirmPassword" type="password" autocomplete="new-password" minlength="10" required></label>
+        <button type="submit" class="primary">Salvar nova senha</button>
+      </form>
+      <p id="pw-err" class="err" role="alert"></p>
+    </div>
+  </section>
+
+  <main class="layout">
+    <aside class="summary">
+      <div class="month">
+        <button id="prev" class="ghost nav" aria-label="Mês anterior"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <h2 id="month-label"></h2>
+        <button id="next" class="ghost nav" aria-label="Próximo mês"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+      <div class="balance-card">
+        <p class="balance-label">Saldo do mês</p>
+        <p id="balance" class="balance"></p>
+        <p class="hint">Saldo anterior: <strong id="prev-balance">R$ 0,00</strong></p>
+      </div>
+      <dl class="totals">
+        <div><dt>Receitas</dt><dd id="t-in" class="in"></dd></div>
+        <div><dt>Despesas</dt><dd id="t-out" class="out"></dd></div>
+      </dl>
+      <h3>Para onde foi o dinheiro</h3>
+      <ul id="cats" class="cats"></ul>
+
+      <h3>Orçamento mensal por categoria</h3>
+      <p class="hint">Inclui categorias de despesa, receita (ex.: Salário, Investimentos) ou Outros.</p>
+      <form id="budget-form" class="share-form">
+        <label>Categoria <input id="b-cat" list="cat-list" maxlength="40" placeholder="Ex: Mercado, Salário, Outros" required></label>
+        <label>Limite / Meta (R$) <input id="b-limit" type="number" step="0.01" min="0.01" required></label>
+        <button type="submit" class="ghost block-btn">Salvar meta</button>
+      </form>
+      <ul id="budget-list" class="member-list"></ul>
+    </aside>
+
+    <section class="entries">
+      <nav class="page-tabs" aria-label="Seções de lançamento">
+        <a class="page-tab on" data-page="expense" href="#despesa">Despesas</a>
+        <a class="page-tab" data-page="income" href="#receita">Receitas</a>
+        <a class="page-tab" data-page="transfer" href="#transferencia">Transferências</a>
+      </nav>
+
+      <form id="tx-form" class="tx-form">
+        <h2 id="tx-form-title">Nova despesa</h2>
+        <div class="row">
+          <label>Valor (R$) <input name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" required></label>
+          <label>Data <input name="date" type="date" required></label>
+        </div>
+        <div class="row">
+          <label>Categoria <input name="category" list="cat-list" maxlength="40" placeholder="Obrigatória (ex: Mercado)"></label>
+          <label id="account-label">Meio / Conta <input name="account" list="acc-list" maxlength="40" placeholder="Ex: Carteira, Pix, Nubank"></label>
+        </div>
+        <div class="row to-row" data-shows="transfer">
+          <label>Conta destino (transferência) <input name="toAccount" list="acc-list" maxlength="40" placeholder="Opcional em transferência"></label>
+          <label>Descrição <input name="description" maxlength="120" placeholder="Opcional"></label>
+        </div>
+        <div class="row">
+          <label>Parcelas (vazio = todo mês)
+            <input name="installments" type="number" min="2" max="120" placeholder="Ex: 12 ou deixe vazio">
+          </label>
+          <label><input type="checkbox" name="recurring"> Repetir automaticamente</label>
+        </div>
+        <datalist id="cat-list">
+          <option>Moradia</option><option>Mercado</option><option>Transporte</option><option>Saúde</option>
+          <option>Lazer</option><option>Educação</option><option>Salário</option><option>Investimentos</option><option>Transferência</option><option>Outros</option>
+        </datalist>
+        <datalist id="acc-list">
+          <option>Carteira</option><option>Conta Corrente</option><option>Pix</option><option>Cartão de Crédito</option><option>Poupança</option>
+        </datalist>
+        <p id="tx-err" class="err" role="alert"></p>
+        <div class="row">
+          <button type="submit" class="primary" id="tx-submit">Adicionar</button>
+          <button type="button" class="ghost" id="tx-cancel-edit" hidden>Cancelar edição</button>
+        </div>
+      </form>
+
+      <div class="row toolbar">
+        <input id="filter-q" type="search" maxlength="80" placeholder="Buscar descrição, categoria ou conta...">
+        <select id="filter-type">
+          <option value="all">Todos os tipos</option>
+          <option value="expense">Despesas</option>
+          <option value="income">Receitas</option>
+          <option value="transfer">Transferências</option>
+        </select>
+        <button type="button" id="export-json" class="ghost chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>JSON</button>
+        <button type="button" id="export-csv" class="ghost chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>CSV</button>
+      </div>
+
+      <h2 class="list-title">Lançamentos</h2>
+      <ul id="list" class="list"></ul>
+      <p id="empty" class="empty" hidden>Nenhum lançamento neste mês. Adicione o primeiro acima.</p>
+
+      <h2 class="list-title">Recorrências e parcelamentos</h2>
+      <ul id="rules-list" class="member-list"></ul>
+    </section>
+  </main>
+</div>
+
+<script src="/e2ee.js"></script>
+<script src="/recurrence.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
