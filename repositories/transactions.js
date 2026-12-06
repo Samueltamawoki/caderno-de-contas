@@ -1,4 +1,5 @@
-const { withTransaction } = require('./common');
+// repositories/transactions.js
+const { withTransaction, execQuery } = require('./common');
 
 function monthRange(ym) {
   const [y, m] = ym.split('-').map(Number);
@@ -6,6 +7,7 @@ function monthRange(ym) {
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
   return [start, `${ym}-${String(lastDay).padStart(2, '0')}`];
 }
+
 function prevMonthStr(ym) {
   const [y, m] = ym.split('-').map(Number);
   const d = new Date(Date.UTC(y, m - 2, 1));
@@ -13,39 +15,62 @@ function prevMonthStr(ym) {
 }
 
 module.exports = function transactionsRepo(db) {
-  const q = {
-    insert: db.prepare('INSERT INTO transactions (user_id, notebook_id, date, data) VALUES (?, ?, ?, ?)'),
-    range: db.prepare('SELECT id, user_id AS userId, date, data FROM transactions WHERE notebook_id = ? AND date >= ? AND date <= ? ORDER BY date DESC, id DESC'),
-    nbOf: db.prepare('SELECT notebook_id FROM transactions WHERE id = ?'),
-    update: db.prepare('UPDATE transactions SET date = ?, data = ? WHERE id = ? AND notebook_id = ?'),
-    del: db.prepare('DELETE FROM transactions WHERE id = ? AND notebook_id = ?'),
-  };
   return {
-    add(notebookId, userId, date, data) {
-      return withTransaction(db, () => {
-        const info = q.insert.run(userId, notebookId, date, data);
+    async add(notebookId, userId, date, data) {
+      return withTransaction(db, async (tx) => {
+        const info = await execQuery(
+          db,
+          tx,
+          'INSERT INTO transactions (user_id, notebook_id, date, data) VALUES (?, ?, ?, ?)',
+          [userId, notebookId, date, data]
+        );
         return { id: Number(info.lastInsertRowid), date, data };
       });
     },
-    listMonthAndPrevious(notebookId, ym) {
+    async listMonthAndPrevious(notebookId, ym, tx) {
       const [pStart] = monthRange(prevMonthStr(ym));
       const [, cEnd] = monthRange(ym);
-      return q.range.all(notebookId, pStart, cEnd);
+      const res = await execQuery(
+        db,
+        tx,
+        `SELECT id, user_id AS userId, date, data
+         FROM transactions
+         WHERE notebook_id = ? AND date >= ? AND date <= ?
+         ORDER BY date DESC, id DESC`,
+        [notebookId, pStart, cEnd]
+      );
+      return res.rows.map((r) => ({
+        id: Number(r.id),
+        userId: Number(r.userId),
+        date: r.date,
+        data: r.data,
+      }));
     },
-    findNotebookId(id) {
-      const r = q.nbOf.get(id);
-      return r ? r.notebook_id : null;
+    async findNotebookId(id, tx) {
+      const res = await execQuery(db, tx, 'SELECT notebook_id FROM transactions WHERE id = ?', [id]);
+      const r = res.rows?.[0];
+      return r ? Number(r.notebook_id) : null;
     },
-    update(id, notebookId, date, data) {
-      return withTransaction(db, () => {
-        const r = q.update.run(date, data, id, notebookId);
-        return r.changes > 0;
+    async update(id, notebookId, date, data) {
+      return withTransaction(db, async (tx) => {
+        const res = await execQuery(
+          db,
+          tx,
+          'UPDATE transactions SET date = ?, data = ? WHERE id = ? AND notebook_id = ?',
+          [date, data, id, notebookId]
+        );
+        return Number(res.rowsAffected ?? 0) > 0;
       });
     },
-    remove(id, notebookId) {
-      return withTransaction(db, () => {
-        const r = q.del.run(id, notebookId);
-        return r.changes > 0;
+    async remove(id, notebookId) {
+      return withTransaction(db, async (tx) => {
+        const res = await execQuery(
+          db,
+          tx,
+          'DELETE FROM transactions WHERE id = ? AND notebook_id = ?',
+          [id, notebookId]
+        );
+        return Number(res.rowsAffected ?? 0) > 0;
       });
     },
   };

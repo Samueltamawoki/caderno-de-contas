@@ -1,80 +1,138 @@
-const { AppError, withTransaction } = require('./common');
+// repositories/recurring.js
+const { AppError, withTransaction, execQuery } = require('./common');
 
 const mapRule = (r) => ({
-  id: r.id,
+  id: Number(r.id),
   startDate: r.start_date,
-  dayOfMonth: r.day_of_month,
-  totalMonths: r.total_months,
-  generatedThru: r.generated_thru,
+  dayOfMonth: Number(r.day_of_month),
+  totalMonths: r.total_months == null ? null : Number(r.total_months),
+  generatedThru: r.generated_thru ?? null,
   status: r.status || 'active',
   data: r.data,
 });
 
 module.exports = function recurringRepo(db) {
-  const q = {
-    insert: db.prepare(`INSERT INTO recurring_rules (user_id, notebook_id, start_date, day_of_month, total_months, status, data)
-                        VALUES (?, ?, ?, ?, ?, 'active', ?)`),
-    listAll: db.prepare(`SELECT id, start_date, day_of_month, total_months, generated_thru, status, data
-                         FROM recurring_rules WHERE notebook_id = ? ORDER BY id DESC`),
-    pending: db.prepare(`SELECT id, start_date, day_of_month, total_months, generated_thru, status, data
-                         FROM recurring_rules
-                         WHERE notebook_id = ? AND status = 'active' AND (generated_thru IS NULL OR generated_thru < ?)
-                         ORDER BY id`),
-    byId: db.prepare('SELECT id, notebook_id, start_date, day_of_month, total_months, generated_thru, status FROM recurring_rules WHERE id = ?'),
-    setStatus: db.prepare('UPDATE recurring_rules SET status = ? WHERE id = ? AND notebook_id = ?'),
-    updateRule: db.prepare('UPDATE recurring_rules SET day_of_month = ?, total_months = ?, data = ? WHERE id = ? AND notebook_id = ?'),
-    advance: db.prepare(`UPDATE recurring_rules SET generated_thru = ?
-                         WHERE id = ? AND notebook_id = ? AND status = 'active'
-                           AND ((generated_thru IS NULL AND ? IS NULL) OR generated_thru = ?)`),
-    insTx: db.prepare('INSERT INTO transactions (user_id, notebook_id, date, data) VALUES (?, ?, ?, ?)'),
-  };
-
   return {
-    add(notebookId, userId, { startDate, day, totalMonths, data }) {
-      return withTransaction(db, () => {
-        const r = q.insert.run(userId, notebookId, startDate, day, totalMonths, data);
-        return { id: Number(r.lastInsertRowid), startDate, dayOfMonth: day, totalMonths, generatedThru: null, status: 'active', data };
+    async add(notebookId, userId, { startDate, day, totalMonths, data }) {
+      return withTransaction(db, async (tx) => {
+        const r = await execQuery(
+          db,
+          tx,
+          `INSERT INTO recurring_rules (user_id, notebook_id, start_date, day_of_month, total_months, status, data)
+           VALUES (?, ?, ?, ?, ?, 'active', ?)`,
+          [userId, notebookId, startDate, day, totalMonths, data]
+        );
+        return {
+          id: Number(r.lastInsertRowid),
+          startDate,
+          dayOfMonth: day,
+          totalMonths,
+          generatedThru: null,
+          status: 'active',
+          data,
+        };
       });
     },
-    list(notebookId) {
-      return q.listAll.all(notebookId).map(mapRule);
+    async list(notebookId, tx) {
+      const res = await execQuery(
+        db,
+        tx,
+        `SELECT id, start_date, day_of_month, total_months, generated_thru, status, data
+         FROM recurring_rules WHERE notebook_id = ? ORDER BY id DESC`,
+        [notebookId]
+      );
+      return res.rows.map(mapRule);
     },
-    pending(notebookId, ym) {
-      return q.pending.all(notebookId, ym).map(mapRule);
+    async pending(notebookId, ym, tx) {
+      const res = await execQuery(
+        db,
+        tx,
+        `SELECT id, start_date, day_of_month, total_months, generated_thru, status, data
+         FROM recurring_rules
+         WHERE notebook_id = ? AND status = 'active' AND (generated_thru IS NULL OR generated_thru < ?)
+         ORDER BY id`,
+        [notebookId, ym]
+      );
+      return res.rows.map(mapRule);
     },
-    setStatus(ruleId, notebookId, status) {
-      return withTransaction(db, () => {
-        const r = q.setStatus.run(status, ruleId, notebookId);
-        return r.changes > 0;
+    async setStatus(ruleId, notebookId, status) {
+      return withTransaction(db, async (tx) => {
+        const r = await execQuery(
+          db,
+          tx,
+          'UPDATE recurring_rules SET status = ? WHERE id = ? AND notebook_id = ?',
+          [status, ruleId, notebookId]
+        );
+        return Number(r.rowsAffected ?? 0) > 0;
       });
     },
-    update(ruleId, notebookId, { dayOfMonth, totalMonths, data }) {
-      return withTransaction(db, () => {
-        const cur = q.byId.get(ruleId);
-        if (!cur || cur.notebook_id !== notebookId) return false;
-        const nextDay = dayOfMonth ?? cur.day_of_month;
-        const nextTotal = totalMonths === undefined ? cur.total_months : totalMonths;
-        const r = q.updateRule.run(nextDay, nextTotal, data, ruleId, notebookId);
-        return r.changes > 0;
+    async update(ruleId, notebookId, { dayOfMonth, totalMonths, data }) {
+      return withTransaction(db, async (tx) => {
+        const curRes = await execQuery(
+          db,
+          tx,
+          'SELECT id, notebook_id, start_date, day_of_month, total_months, generated_thru, status FROM recurring_rules WHERE id = ?',
+          [ruleId]
+        );
+        const cur = curRes.rows?.[0];
+        if (!cur || Number(cur.notebook_id) !== notebookId) return false;
+        const nextDay = dayOfMonth ?? Number(cur.day_of_month);
+        const nextTotal = totalMonths === undefined ? (cur.total_months == null ? null : Number(cur.total_months)) : totalMonths;
+        const r = await execQuery(
+          db,
+          tx,
+          'UPDATE recurring_rules SET day_of_month = ?, total_months = ?, data = ? WHERE id = ? AND notebook_id = ?',
+          [nextDay, nextTotal, data, ruleId, notebookId]
+        );
+        return Number(r.rowsAffected ?? 0) > 0;
       });
     },
-    applyMaterialization(notebookId, userId, items) {
-      return withTransaction(db, () => {
-        let created = 0, skipped = 0;
+    async applyMaterialization(notebookId, userId, items) {
+      return withTransaction(db, async (tx) => {
+        let created = 0;
+        let skipped = 0;
         for (const it of items) {
-          const rule = q.byId.get(it.ruleId);
-          if (!rule || rule.notebook_id !== notebookId) throw new AppError(404, 'Regra recorrente não encontrada.');
-          if (rule.status !== 'active') { skipped++; continue; }
-          const startYm = rule.start_date.slice(0, 7);
+          const ruleRes = await execQuery(
+            db,
+            tx,
+            'SELECT id, notebook_id, start_date, day_of_month, total_months, generated_thru, status FROM recurring_rules WHERE id = ?',
+            [it.ruleId]
+          );
+          const rule = ruleRes.rows?.[0];
+          if (!rule || Number(rule.notebook_id) !== notebookId) {
+            throw new AppError(404, 'Regra recorrente não encontrada.');
+          }
+          if (rule.status !== 'active') {
+            skipped++;
+            continue;
+          }
+          const startYm = String(rule.start_date).slice(0, 7);
           if (it.newThru < startYm) throw new AppError(400, 'Período fora do início da regra.');
           for (const t of it.transactions) {
             const ym = t.date.slice(0, 7);
-            if (ym < startYm || ym > it.newThru) throw new AppError(400, 'Data de lançamento fora do período da regra.');
+            if (ym < startYm || ym > it.newThru) {
+              throw new AppError(400, 'Data de lançamento fora do período da regra.');
+            }
           }
-          const info = q.advance.run(it.newThru, it.ruleId, notebookId, it.expectedThru, it.expectedThru);
-          if (info.changes === 0) { skipped++; continue; }
+          const info = await execQuery(
+            db,
+            tx,
+            `UPDATE recurring_rules SET generated_thru = ?
+             WHERE id = ? AND notebook_id = ? AND status = 'active'
+               AND ((generated_thru IS NULL AND ? IS NULL) OR generated_thru = ?)`,
+            [it.newThru, it.ruleId, notebookId, it.expectedThru, it.expectedThru]
+          );
+          if (Number(info.rowsAffected ?? 0) === 0) {
+            skipped++;
+            continue;
+          }
           for (const t of it.transactions) {
-            q.insTx.run(userId, notebookId, t.date, t.data);
+            await execQuery(
+              db,
+              tx,
+              'INSERT INTO transactions (user_id, notebook_id, date, data) VALUES (?, ?, ?, ?)',
+              [userId, notebookId, t.date, t.data]
+            );
             created++;
           }
         }

@@ -1,8 +1,14 @@
-// 005 — Status de regras recorrentes (active/paused/cancelled) e orçamentos mensais cifrados por caderno.
+const execSql = (db, sql, args = []) =>
+  typeof db.executeMultiple === 'function' && args.length === 0
+    ? db.executeMultiple(sql)
+    : db.execute({ sql, args });
+
 module.exports = {
   name: 'budgets-e-controle-recorrencias',
-  up(db) {
-    db.exec(`
+  async up(db) {
+    await execSql(
+      db,
+      `
       ALTER TABLE recurring_rules
         ADD COLUMN status TEXT NOT NULL DEFAULT 'active'
         CHECK (status IN ('active', 'paused', 'cancelled'));
@@ -21,6 +27,7 @@ module.exports = {
       );
 
       CREATE INDEX idx_budgets_notebook_month ON category_budgets(notebook_id, month);
-    `);
+      `
+    );
   },
 };

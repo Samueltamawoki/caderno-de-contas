@@ -1,3 +1,4 @@
+// repositories/index.js
 const { AppError, withTransaction } = require('./common');
 
 function createRepositories(db) {
@@ -11,4 +12,5 @@ function createRepositories(db) {
     withTransaction: (fn) => withTransaction(db, fn),
   };
 }
+
 module.exports = { createRepositories, AppError };
