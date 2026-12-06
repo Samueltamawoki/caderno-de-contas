@@ -384,8 +384,8 @@ async function start() {
     res.status(500).json({ error: 'Erro interno.' });
   });
 
-  app.listen(PORT, '127.0.0.1', () => {
-    console.log(`Finanças rodando em http://localhost:${PORT}`);
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Finanças rodando em http://0.0.0.0:${PORT}`);
   });
 }
 
