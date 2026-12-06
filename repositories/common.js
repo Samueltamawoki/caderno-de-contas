@@ -1,4 +1,3 @@
-// repositories/common.js
 class AppError extends Error {
   constructor(status, message, code) {
     super(message);
@@ -7,15 +6,10 @@ class AppError extends Error {
   }
 }
 
-// Transação assíncrona com reentrada (chamadas aninhadas reaproveitam o `tx` ativo).
-const activeTx = new WeakMap();
-
-async function withTransaction(db, fn) {
-  const existing = activeTx.get(db);
-  if (existing) return fn(existing);
+async function withTransaction(db, fn, outerTx) {
+  if (outerTx) return fn(outerTx);
 
   const tx = await db.transaction('write');
-  activeTx.set(db, tx);
   try {
     const result = await fn(tx);
     await tx.commit();
@@ -24,7 +18,6 @@ async function withTransaction(db, fn) {
     try { await tx.rollback(); } catch {}
     throw e;
   } finally {
-    activeTx.delete(db);
     try { tx.close(); } catch {}
   }
 }

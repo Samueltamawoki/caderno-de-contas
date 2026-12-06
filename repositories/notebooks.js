@@ -62,12 +62,12 @@ module.exports = function notebooksRepo(db) {
     const r = res.rows?.[0];
     return r
       ? {
-          id: Number(r.id),
-          ownerId: Number(r.owner_id),
-          role: r.role,
-          isOwner: Number(r.owner_id) === Number(userId),
-          keyVersion: Number(r.key_version),
-        }
+        id: Number(r.id),
+        ownerId: Number(r.owner_id),
+        role: r.role,
+        isOwner: Number(r.owner_id) === Number(userId),
+        keyVersion: Number(r.key_version),
+      }
       : null;
   }
 
@@ -134,16 +134,19 @@ module.exports = function notebooksRepo(db) {
   }
 
   async function dump(accessInfo, tx) {
-    const [m, txRes, ruleRes] = await Promise.all([
-      members(accessInfo.id, tx),
-      execQuery(db, tx, 'SELECT id, user_id, date, data FROM transactions WHERE notebook_id = ? ORDER BY id', [accessInfo.id]),
-      execQuery(
-        db,
-        tx,
-        'SELECT id, user_id, start_date, day_of_month, total_months, generated_thru, data FROM recurring_rules WHERE notebook_id = ? ORDER BY id',
-        [accessInfo.id]
-      ),
-    ]);
+    const m = await members(accessInfo.id, tx);
+    const txRes = await execQuery(
+      db,
+      tx,
+      'SELECT id, user_id, date, data FROM transactions WHERE notebook_id = ? ORDER BY id',
+      [accessInfo.id]
+    );
+    const ruleRes = await execQuery(
+      db,
+      tx,
+      'SELECT id, user_id, start_date, day_of_month, total_months, generated_thru, data FROM recurring_rules WHERE notebook_id = ? ORDER BY id',
+      [accessInfo.id]
+    );
     return {
       keyVersion: accessInfo.keyVersion,
       members: m,
